@@ -1,62 +1,77 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
-import linctrl
+import linctrl_desktop
 import "pages"
 
 ColumnLayout {
     id: root
-    anchors.fill: parent
-    anchors.margins: 24
+    property var serverRoot: null
+    readonly property var webClient: serverRoot?.webClient ?? null
+    readonly property var server: ApplicationService.currentServer
+    readonly property string address: server?.address ?? ""
+    readonly property string token: server?.session.jwt ?? ""
+    property int tab: 0
+    property string query: ""
+    property bool ready: false
     spacing: 12
 
-    property string version: ""
-    property int tab: 0
-
-    PluginRequest { id: versionRequest }
-
-    function loadVersion() {
-        if (AccountSession.authenticated)
-            versionRequest.send("GET", "/database/version", {}, data => root.version = String(data))
-        else
-            version = ""
+    function resetContext() {
+        ready = false;
+        search.clear();
+        query = "";
+        Qt.callLater(function() { root.ready = root.token.length > 0; });
     }
+    onServerChanged: resetContext()
+    onAddressChanged: resetContext()
+    onTokenChanged: resetContext()
+    Component.onCompleted: resetContext()
 
-    Component.onCompleted: loadVersion()
-    Connections {
-        target: AccountSession
-        function onAuthenticatedChanged() { root.loadVersion() }
-    }
-
-    SectionHeading {
-        Layout.fillWidth: true
-        title: "База данных"
-        description: root.version ? "Версия плагина " + root.version : ""
-    }
-    AppText {
-        visible: !AccountSession.authenticated
-        text: "Войдите на сервер, чтобы открыть базу данных."
-    }
     RowLayout {
-        visible: AccountSession.authenticated
+        Layout.fillWidth: true
+        AppHeading { text: "База данных"; Layout.fillWidth: true }
+        AppText { text: root.server?.name ?? ""; elementStyle: Styles.currentTheme.text.muted }
+    }
+
+    Flow {
+        Layout.fillWidth: true
+        Layout.preferredHeight: childrenRect.height
+        spacing: 8
         Repeater {
-            model: ["Пользователи", "Роли", "История"]
-            DefaultButton {
+            model: ["Пользователи", "История", "Роли"]
+            delegate: AppButton {
                 required property int index
                 required property string modelData
                 text: modelData
-                primary: index === root.tab
-                onClicked: root.tab = index
+                elementStyle: root.tab === index ? Styles.currentTheme.button.primary : Styles.currentTheme.button.secondary
+                onClicked: {
+                    root.tab = index;
+                    search.clear();
+                    root.query = "";
+                }
             }
         }
+    }
+    AppTextInput {
+        id: search
+        Layout.fillWidth: true
+        placeholderText: root.tab === 0 ? "Поиск пользователей…" : root.tab === 1 ? "Поиск по истории…" : "Поиск ролей…"
+        enabled: root.ready
+        onTextChanged: debounce.restart()
+    }
+    Timer { id: debounce; interval: 250; onTriggered: root.query = search.text.trim() }
+    AppText {
+        visible: !root.ready
+        text: "Войдите на сервер, чтобы открыть базу данных."
     }
     Loader {
         Layout.fillWidth: true
         Layout.fillHeight: true
-        active: AccountSession.authenticated
-        sourceComponent: root.tab === 0 ? users : root.tab === 1 ? roles : history
+        active: root.ready
+        sourceComponent: root.tab === 0 ? users : root.tab === 1 ? history : roles
     }
-    Component { id: users; Users { version: root.version } }
-    Component { id: roles; Roles {} }
-    Component { id: history; History {} }
+    Component { id: users; Users { webClient: root.webClient; searchText: root.query } }
+    Component { id: history; History { webClient: root.webClient; searchText: root.query } }
+    Component { id: roles; Roles { webClient: root.webClient; searchText: root.query } }
 }

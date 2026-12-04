@@ -21,9 +21,9 @@ jobs:
           root=package/database.linctrl
           mkdir -p "$root" archives
           cp -a plugin/. "$root/"
-          jq -e --arg version "${TAG#v}" '.version = $version | select(.id and .entry and .apiVersion)' "$root/manifest.json" > "$root/manifest.tmp"
+          jq -e --arg version "${TAG#v}" '.version = $version | select(.id and .title and .description and .entryPoint)' "$root/manifest.json" > "$root/manifest.tmp"
           mv "$root/manifest.tmp" "$root/manifest.json"
-          entry=$(jq -r .entry "$root/manifest.json")
+          entry=$(jq -r .entryPoint "$root/manifest.json")
           test -f "$root/$entry"
           cd package
           zip -qr "../archives/desktop-database-plugin-$TAG.zip" 'database.linctrl'

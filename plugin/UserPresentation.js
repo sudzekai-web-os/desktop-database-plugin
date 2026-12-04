@@ -1,7 +1,7 @@
 .pragma library
 
 function roleLabel(role) {
-    const labels = { Administrator: "Администратор", User: "Пользователь", Viewer: "Наблюдатель" }
+    const labels = { Administrator: "Администратор", User: "Пользователь", Manager: "Менеджер", Viewer: "Наблюдатель" }
     return labels[role] || role || ""
 }
 

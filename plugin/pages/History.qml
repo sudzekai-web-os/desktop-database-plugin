@@ -1,29 +1,26 @@
 import QtQuick
-import QtQuick.Controls.Basic
-import QtQuick.Layouts
-import linctrl
+import QtQuick.Window
 import "../components"
 
 RecordsPage {
     id: root
     resource: "history"
-    editable: AccountSession.administrator
-    changeAllowed: editable && current !== null
-    deleteAllowed: changeAllowed
+    editable: administrator
+    canChange: row => root.editable
+    canDelete: row => root.editable
     rowLabel: row => row.action
-    secondaryLabel: row => (row.dateTime || "").replace("T", " ")
+    secondaryLabel: row => row.dateTime || ""
     details: row => [
-        { label: "ID", value: row.id },
-        { label: "ID пользователя", value: row.userId },
-        { label: "Время (UTC)", value: row.dateTime },
-        { label: "Описание", value: row.summary }
+        {label: "Пользователь", value: "#" + row.userId},
+        {label: "Время (UTC)", value: row.dateTime},
+        {label: "Описание", value: row.summary}
     ]
-
     onEditRequested: record => editor.start(record)
     HistoryEditor {
         id: editor
-        busy: root.busy
-        serverError: root.error
+        transientParent: root.Window.window
+        busy: root.mutationBusy
+        serverError: root.mutationError
         onSubmitted: (record, body) => root.save(record, body, () => editor.close())
     }
 }

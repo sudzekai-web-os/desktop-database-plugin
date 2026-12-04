@@ -1,0 +1,43 @@
+# Generated output and release packages
+/build/
+/build-*/
+/cmake-build-*/
+/out/
+/artifacts/
+/package/
+/archives/
+/backups/
+*.zip
+*.7z
+*.tar.gz
+*.log
+*.tmp
+*.bak
+*.qtd
+*.qmltrace
+*.dmp
+
+# Local runtime state and credentials
+appdata.json
+.env
+.env.*
+!.env.example
+!.env.sample
+*.pem
+*.key
+*.pfx
+
+# Local tooling and operating system files
+/.vs/
+/.qtcreator/
+/.qmlls.ini
+/.codex/
+/.agents/
+AGENTS.md
+*.user
+*.user.*
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
+Desktop.ini

@@ -1,7 +1,7 @@
 {
   "id": "linctrl.database",
-  "name": "База данных",
-  "summary": "Пользователи, роли и история изменений на выбранном сервере.",
-  "apiVersion": 1,
-  "entry": "Main.qml"
+  "title": "База данных",
+  "description": "Пользователи, история и роли выбранного сервера.",
+  "entryPoint": "Main.qml",
+  "icon": ""
 }

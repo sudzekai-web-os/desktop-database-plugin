@@ -1,34 +1,35 @@
+import linctrl_desktop
 import QtQuick
-import QtQuick.Controls.Basic
-import QtQuick.Layouts
-import linctrl
+import QtQuick.Window
 import "../components"
 import "../UserPresentation.js" as UsersUi
 
 RecordsPage {
     id: root
-    required property string version
+    property string version: ""
     resource: "users"
-    editable: AccountSession.administrator
-    changeAllowed: editable && current !== null
-        && String(current.id) !== AccountSession.userId && String(current.username).toLowerCase() !== "linctrl_user"
-    deleteAllowed: changeAllowed && current.isBlocked !== true && UsersUi.supportsBlocking(version)
+    editable: administrator
+    canChange: row => root.editable && String(row.username).toLocaleLowerCase() !== root.username.toLocaleLowerCase()
+        && String(row.username).toLocaleLowerCase() !== "linctrl_user"
+    canDelete: row => root.canChange(row) && row.isBlocked !== true && UsersUi.supportsBlocking(root.version)
     deleteLabel: "Заблокировать"
-    deleteIcon: Qt.resolvedUrl("../icons/lock-fill.svg")
-    deleteQuestion: "Заблокировать выбранного пользователя?"
+    deleteQuestion: "Заблокировать пользователя? Вход в его учётную запись станет недоступен."
     rowLabel: row => row.username
     secondaryLabel: row => UsersUi.roleLabel(row.roleName)
     details: row => [
-        { label: "ID", value: row.id },
-        { label: "Роль", value: UsersUi.roleLabel(row.roleName) || "—" },
-        { label: "Статус", value: row.isBlocked === true ? "Заблокирован" : row.isBlocked === false ? "Активен" : "—" }
+        {label: "Роль", value: UsersUi.roleLabel(row.roleName) || "—"},
+        {label: "Статус", value: row.isBlocked === true ? "Заблокирован" : row.isBlocked === false ? "Активен" : "—"}
     ]
-
+    AppRequest { webClient: root.webClient; id: versionRequest }
+    Component.onCompleted: versionRequest.send("GET", "/database/version", null, data => root.version = String(data))
     onEditRequested: record => editor.start(record)
     UserEditor {
+        webClient: root.webClient
         id: editor
-        busy: root.busy
-        serverError: root.error
+        transientParent: root.Window.window
+        busy: root.mutationBusy
+        serverError: root.mutationError
+        blockingSupported: UsersUi.supportsBlocking(root.version)
         onSubmitted: (record, body) => root.save(record, body, () => editor.close())
     }
 }
