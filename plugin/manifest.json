@@ -1,7 +1,0 @@
-{
-  "id": "linctrl.database",
-  "title": "База данных",
-  "description": "Пользователи, история и роли выбранного сервера.",
-  "entryPoint": "Main.qml",
-  "icon": ""
-}
